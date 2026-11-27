@@ -1,0 +1,16 @@
+{
+  "name": "aquaclean-cbe-pro",
+  "version": "8.0.0",
+  "description": "AquaClean CBE Pro — Offline & Online Water Tank Hygiene POS, Click-to-Edit Capital Tracker, Staff Salary Payroll, Inventory & P&L Android App",
+  "scripts": {
+    "cap:init": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "apk:debug": "cd android && ./gradlew assembleDebug",
+    "apk:release": "cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

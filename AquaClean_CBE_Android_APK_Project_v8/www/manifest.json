@@ -1,0 +1,18 @@
+{
+  "name": "AquaClean CBE Pro — Water Tank POS, Capital & Staff Payroll ERP",
+  "short_name": "AquaClean CBE",
+  "description": "Offline & Online Water Storage Tank Hygiene POS, Click-to-Edit Capital Tracker, Staff Salary Payroll, Stocked Add-Ons, Multi-House Billing & P&L App",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7FB",
+  "theme_color": "#0F2942",
+  "icons": [
+    {
+      "src": "./app-logo.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
