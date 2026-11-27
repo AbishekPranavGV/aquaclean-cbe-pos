@@ -1,0 +1,18 @@
+{
+  "name": "AquaClean CBE Pro — POS, Leads & Booking CRM",
+  "short_name": "AquaClean CBE",
+  "description": "24/7 Live & Offline Water Storage Tank Hygiene POS, Customer Lead & Call Appointment Booking CRM, Capital Tracker, Staff Payroll & P&L App",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F7FB",
+  "theme_color": "#0F2942",
+  "icons": [
+    {
+      "src": "./app-logo.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
