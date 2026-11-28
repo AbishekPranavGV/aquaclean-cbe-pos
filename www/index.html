@@ -1590,6 +1590,169 @@ function send1HourReminderWa(id) {
 }
 
 // ==================== EDITABLE LEADS MANAGER ====================
+
+// ==================== TIME SLOTS & CONFLICT PREVENTION ENGINE ====================
+const STANDARD_TIME_SLOTS = [
+  '08:30 AM - 10:00 AM',
+  '10:30 AM - 12:00 PM',
+  '12:30 PM - 02:00 PM',
+  '03:00 PM - 04:30 PM',
+  '05:00 PM - 06:30 PM'
+];
+
+function isSlotBooked(dateStr, slotStr, excludeLeadId = null) {
+  if (!dateStr || !slotStr) return false;
+  return state.leads.some(ld => {
+    if (ld.status === 'Completed') return false; // Completed leads release the slot
+    if (excludeLeadId && ld.id === excludeLeadId) return false;
+    return ld.bookDate === dateStr && ld.timeSlot === slotStr;
+  });
+}
+
+function getBookedSlotsForDate(dateStr, excludeLeadId = null) {
+  if (!dateStr) return [];
+  return state.leads
+    .filter(ld => ld.status !== 'Completed' && ld.bookDate === dateStr && (!excludeLeadId || ld.id !== excludeLeadId))
+    .map(ld => ld.timeSlot);
+}
+
+function updateAvailableTimeSlots(mode = 'new') {
+  const dateInputId = mode === 'edit' ? 'editLdBookDate' : 'ldBookDate';
+  const slotSelectId = mode === 'edit' ? 'editLdTimeSlot' : 'ldTimeSlot';
+  const hintId = mode === 'edit' ? 'editSlotAvailabilityHint' : 'slotAvailabilityHint';
+  const excludeId = mode === 'edit' ? (document.getElementById('editLdId') ? document.getElementById('editLdId').value : null) : null;
+
+  const dateInput = document.getElementById(dateInputId);
+  const slotSelect = document.getElementById(slotSelectId);
+  const hint = document.getElementById(hintId);
+  if (!dateInput || !slotSelect) return;
+
+  const selectedDate = dateInput.value;
+  const currentSlot = slotSelect.value;
+  const bookedSlots = getBookedSlotsForDate(selectedDate, excludeId);
+
+  // Re-populate options with disabled state and clear "(ALREADY BOOKED)" markings
+  slotSelect.innerHTML = '';
+  let availableCount = 0;
+  let firstAvailableSlot = null;
+
+  STANDARD_TIME_SLOTS.forEach(slot => {
+    const isBooked = bookedSlots.includes(slot);
+    const opt = document.createElement('option');
+    opt.value = slot;
+
+    if (isBooked) {
+      opt.textContent = `⛔ ${slot} (ALREADY BOOKED)`;
+      opt.disabled = true;
+      opt.style.color = '#EF4444';
+      opt.style.fontWeight = 'bold';
+    } else {
+      opt.textContent = `✓ ${slot} (Available)`;
+      opt.style.color = '#059669';
+      availableCount++;
+      if (!firstAvailableSlot) firstAvailableSlot = slot;
+    }
+    slotSelect.appendChild(opt);
+  });
+
+  // Preserve selection if available, else switch to first available
+  if (bookedSlots.includes(currentSlot)) {
+    if (firstAvailableSlot) {
+      slotSelect.value = firstAvailableSlot;
+      showToast(`Slot ${currentSlot} is already booked on ${selectedDate}. Switched to ${firstAvailableSlot}.`);
+    }
+  } else if (currentSlot) {
+    slotSelect.value = currentSlot;
+  }
+
+  if (hint) {
+    if (availableCount === 0) {
+      hint.innerHTML = '<span style="color:#DC2626;">⛔ All 5 slots booked for this date!</span>';
+    } else {
+      hint.innerHTML = `<span style="color:#059669;">✓ ${availableCount} slot${availableCount > 1 ? 's' : ''} available</span>`;
+    }
+  }
+}
+
+function checkSelectedSlotConflict(mode = 'new') {
+  const dateInputId = mode === 'edit' ? 'editLdBookDate' : 'ldBookDate';
+  const slotSelectId = mode === 'edit' ? 'editLdTimeSlot' : 'ldTimeSlot';
+  const excludeId = mode === 'edit' ? (document.getElementById('editLdId') ? document.getElementById('editLdId').value : null) : null;
+
+  const dateInput = document.getElementById(dateInputId);
+  const slotSelect = document.getElementById(slotSelectId);
+  if (!dateInput || !slotSelect) return;
+
+  if (isSlotBooked(dateInput.value, slotSelect.value, excludeId)) {
+    alert(`⚠️ Slot Conflict: ${slotSelect.value} on ${dateInput.value} is ALREADY BOOKED! Please pick an available slot.`);
+    updateAvailableTimeSlots(mode);
+  }
+}
+
+// ==================== STEP-BY-STEP INFORMAL WHATSAPP MESSAGES ====================
+function getStepwiseMessageText(step, name, extra = {}) {
+  const biz = state.settings.biz || 'AquaClean CBE';
+  const cust = name ? name.trim() : 'bro / friend';
+
+  if (step === 1) {
+    return `Hey ${cust}! 👋\n\n` +
+      `Hope you're having a great day! This is your friend from *${biz}* (Coimbatore).\n\n` +
+      `Are you looking to get your water storage tank cleaned?\n` +
+      `Quick question: Is it an overhead Sintex tank or an underground sump? 😊`;
+  } else if (step === 2) {
+    return `Awesome! 👍\n\n` +
+      `Roughly how many litres is the tank? (e.g., 1000L, 2000L or standard home size)\n` +
+      `And does it have heavy red borewell silt or mud buildup? We bring our own high-pressure jet and mud vacuum.`;
+  } else if (step === 3) {
+    return `Got it, perfect! 👌\n\n` +
+      `Which area / landmark in Coimbatore is your house located? (e.g., RS Puram, Peelamedu, Saravanampatti, Vadavalli)`;
+  } else if (step === 4) {
+    // Recommend open slots
+    return `Super, our technician covers your locality daily! 📍\n\n` +
+      `Which date works best for you? We have morning (08:30 AM / 10:30 AM) and afternoon slots available.\n` +
+      `Let me know what time is comfortable for you!`;
+  } else if (step === 5) {
+    return `Fantastic! 🎉\n\n` +
+      `Your 6-step mechanized water tank cleaning visit is all set!\n` +
+      `Our technician will bring the full equipment (mud suction vacuum, 120-bar washer & UV sterilizer). No barefoot entry inside your tank, 100% hygienic.\n\n` +
+      `See you on your appointment day! 😊💧`;
+  }
+  return '';
+}
+
+function sendStepwiseWaMessage(step) {
+  const phoneInput = document.getElementById('waAgentPhone');
+  const nameInput = document.getElementById('waAgentName');
+  const rawPhone = phoneInput ? phoneInput.value.replace(/\D/g, '') : '';
+  const custName = nameInput ? nameInput.value.trim() : '';
+
+  const text = getStepwiseMessageText(step, custName);
+  let url = rawPhone.length >= 10
+    ? `https://wa.me/91${rawPhone.slice(-10)}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+  window.open(url, '_blank');
+  showToast(`Sent Step ${step} message to WhatsApp!`);
+}
+
+function sendStepwiseTamilMessage() {
+  const phoneInput = document.getElementById('waAgentPhone');
+  const nameInput = document.getElementById('waAgentName');
+  const rawPhone = phoneInput ? phoneInput.value.replace(/\D/g, '') : '';
+  const custName = nameInput ? nameInput.value.trim() : 'சார் / நண்பா';
+
+  const text = `வணக்கம் ${custName}! 😊\n\n` +
+    `*AquaClean CBE* வாட்டர் டேங்க் கிளீனிங் டீமிலிருந்து பேசுறோம்ங்க.\n\n` +
+    `உங்க வீட்ல மாடி சின்டெக்ஸ் டேங்க் அல்லது தரை சம்ப் கிளீன் பண்ணனுங்களா? டேங்க் எவ்வளவு லிட்டர் இருக்கும்னு சொன்னீங்கன்னா, உடனே ஸ்லாட் புக் பண்ணி தரோம்ங்க! 👍`;
+
+  let url = rawPhone.length >= 10
+    ? `https://wa.me/91${rawPhone.slice(-10)}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+  window.open(url, '_blank');
+  showToast('Sent friendly Tamil WhatsApp message!');
+}
+
 function openLeadEditModal(id) {
   const ld = state.leads.find(x => x.id === id);
   if (!ld) return;
@@ -1598,6 +1761,7 @@ function openLeadEditModal(id) {
   document.getElementById('editLdName').value = ld.name || '';
   document.getElementById('editLdPhone').value = ld.phone || '';
   document.getElementById('editLdBookDate').value = ld.bookDate || '';
+  updateAvailableTimeSlots('edit');
   document.getElementById('editLdTimeSlot').value = ld.timeSlot || '08:30 AM - 10:00 AM';
   document.getElementById('editLdStatus').value = ld.status || 'Appointment Booked';
   document.getElementById('editLdArea').value = ld.area || '';
@@ -1629,6 +1793,12 @@ function saveEditedLead() {
 
   if (!name || !phone || !bookDate) {
     showToast('Name, phone and appointment date are required!');
+    return;
+  }
+
+  if (isSlotBooked(bookDate, timeSlot, id)) {
+    alert(`⛔ Slot Conflict: ${timeSlot} on ${bookDate} is ALREADY BOOKED by another customer! Pick an available time.`);
+    updateAvailableTimeSlots('edit');
     return;
   }
 
@@ -1937,6 +2107,12 @@ function saveNewLead() {
 
   if (!name || !phone || !bookDate) {
     showToast('Enter caller name, mobile number & appointment date');
+    return;
+  }
+
+  if (isSlotBooked(bookDate, timeSlot)) {
+    alert(`⛔ Slot Conflict: ${timeSlot} on ${bookDate} is ALREADY BOOKED! Please select another available time slot.`);
+    updateAvailableTimeSlots('new');
     return;
   }
 
@@ -2921,18 +3097,16 @@ function downloadStandaloneHtml() {
       <div class="grid-3">
         <div class="field">
           <label>Appointment Date *</label>
-          <input type="date" id="editLdBookDate">
+          <input type="date" id="editLdBookDate" onchange="updateAvailableTimeSlots('edit')">
         </div>
         <div class="field">
-          <label>Time Slot *</label>
-          <select id="editLdTimeSlot">
-            <option>08:30 AM - 10:00 AM</option>
-            <option>10:00 AM - 11:30 AM</option>
-            <option>11:30 AM - 01:00 PM</option>
-            <option>02:00 PM - 03:30 PM</option>
-            <option>03:30 PM - 05:00 PM</option>
-            <option>05:00 PM - 06:30 PM</option>
-            <option>Custom Time / Urgent</option>
+          <label>Time Slot * <span id="editSlotAvailabilityHint" style="font-size:10.5px; font-weight:700; color:#059669;">(Live conflict check)</span></label>
+          <select id="editLdTimeSlot" onchange="checkSelectedSlotConflict('edit')">
+            <option value="08:30 AM - 10:00 AM">08:30 AM - 10:00 AM</option>
+            <option value="10:30 AM - 12:00 PM">10:30 AM - 12:00 PM</option>
+            <option value="12:30 PM - 02:00 PM">12:30 PM - 02:00 PM</option>
+            <option value="03:00 PM - 04:30 PM">03:00 PM - 04:30 PM</option>
+            <option value="05:00 PM - 06:30 PM">05:00 PM - 06:30 PM</option>
           </select>
         </div>
         <div class="field">
