@@ -618,6 +618,41 @@
       </div>
     </div>
 
+    <!-- WhatsApp AI Booking Agent & Zero-Price Intake Automation -->
+    <div class="card" style="border: 1.5px solid #25D366; background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%);">
+      <div class="card-title">
+        <span style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:18px;">🤖</span>
+          <span>WhatsApp Auto Intake Agent (No-Price Quote & Appointment Booking)</span>
+        </span>
+        <span class="badge green">Auto-Agent Ready</span>
+      </div>
+      <div style="font-size:12px; color:#166534; margin-bottom:10px; line-height:1.4;">
+        Sends an automated <strong>lead qualification & appointment booking message</strong> directly to the customer over WhatsApp. Inquires about tank type, capacity, water source & address <em>without disclosing service prices</em> so your team can quote custom or close appointments.
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Customer Mobile (+91) or Lead</label>
+          <input type="tel" id="waAgentPhone" placeholder="Enter 10-digit number or select lead" maxlength="10">
+        </div>
+        <div class="field">
+          <label>Customer Name (Optional)</label>
+          <input type="text" id="waAgentName" placeholder="e.g. Senthil / Valued Customer">
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+        <button class="btn btn-emerald" onclick="sendWhatsAppAgentMessage('intake')" style="flex:1; min-width:180px;">
+          💬 Send Auto Intake Agent (Details & Slot)
+        </button>
+        <button class="btn btn-outline" onclick="sendWhatsAppAgentMessage('tamil')" style="flex:1; min-width:180px;">
+          💬 அனுப்பவும் (தமிழ் Auto Agent)
+        </button>
+        <button class="btn btn-navy" onclick="copyWhatsAppAgentScript()" style="padding:10px 14px;">
+          📋 Copy Agent Script
+        </button>
+      </div>
+    </div>
+
   </div>
 
   <!-- ==================== TAB 2: POS & MULTI-HOUSE BILLING ==================== -->
@@ -1291,22 +1326,80 @@ function sendBookingConfirmWa(id) {
   if (!ld) return;
   const phone = (ld.phone || '').replace(/\D/g, '');
   const msg = encodeURIComponent(
-    `Vanakkam ${ld.name}! Your 6-Step Zero-Entry Water Tank Sanitization appointment with *${state.settings.biz}* is CONFIRMED.
-
-` +
-    `📅 Date: *${ld.bookDate}*
-` +
-    `⏰ Time Slot: *${ld.timeSlot}*
-` +
-    `📍 Location: ${ld.area}${ld.address ? ' (' + ld.address + ')' : ''}
-` +
-    `💧 Service: ${ld.service}
-
-` +
+    `Vanakkam ${ld.name}! Your 6-Step Zero-Entry Water Tank Sanitization appointment with *${state.settings.biz}* is CONFIRMED.\n\n` +
+    `📅 Date: *${ld.bookDate}*\n` +
+    `⏰ Time Slot: *${ld.timeSlot}*\n` +
+    `📍 Location: ${ld.area}${ld.address ? ' (' + ld.address + ')' : ''}\n` +
+    `💧 Service: ${ld.service}\n\n` +
     `We bring our own submersible pump, 120-bar pressure washer, wet/dry silt vacuum & UV-C sterilizer. Pay 100% only after seeing Before & After photos!`
   );
   const url = phone.length >= 10 ? `https://wa.me/91${phone.slice(-10)}?text=${msg}` : `https://wa.me/?text=${msg}`;
   window.open(url, '_blank');
+}
+
+// ==================== WHATSAPP AUTO INTAKE AGENT (ZERO-PRICE) ====================
+function buildAgentIntakeText(name, lang = 'en') {
+  const biz = state.settings.biz || 'AquaClean CBE Hygiene';
+  const cust = name ? name.trim() : 'Customer';
+
+  if (lang === 'tamil') {
+    return `வணக்கம் ${cust} 🙏\n\n` +
+      `*${biz}* - வாட்டர் டேங்க் & சம்ப் சுத்திகரிப்பு சேவை குழுவிலிருந்து ஆட்டோ-அசிஸ்டண்ட் பேசுகிறேன்.\n\n` +
+      `எங்கள் 6-படி நவீன இயந்திர முறையில், யாரும் தொட்டிக்குள் இறங்காமல் 100% சுகாதாரமாக சுத்தம் செய்கிறோம்.\n\n` +
+      `உங்களுக்கான நேரடி ஆய்வு மற்றும் அப்பாயிண்ட்மென்ட் முன்பதிவு செய்ய கீழ்க்கண்ட விபரங்களை அனுப்பவும்:\n\n` +
+      `1️⃣ *டேங்க் வகை:* (மாடி சின்டெக்ஸ் / தரைத்தள சம்ப் / சிமெண்ட் தொட்டி)\n` +
+      `2️⃣ *கொள்ளளவு:* (சுமார் 1000L / 2000L / 5000L+)\n` +
+      `3️⃣ *தண்ணீர் ஆதாரம்:* (போர்வெல் / சிறுவாணி / கார்ப்பரேஷன்)\n` +
+      `4️⃣ *முகவரி & பகுதி:* (எ.கா. RS புரம், பீளமேடு, சரவணம்பட்டி)\n` +
+      `5️⃣ *விரும்பும் தேதி & நேரம்:* (நாளை / வார இறுதி)\n\n` +
+      `விபரங்களை அனுப்பியதும், எங்கள் டெக்னீஷியன் உடனடியாக உறுதிப்படுத்தி ஸ்லாட் புக் செய்வார். நன்றி! 💧`;
+  }
+
+  return `Hello ${cust}! 👋\n\n` +
+    `Thank you for contacting *${biz}* — Coimbatore's Mechanized Zero-Entry Water Tank Hygiene Service.\n\n` +
+    `I am your virtual assistant. To schedule your sanitization inspection and book an appointment slot, please reply with a few quick details:\n\n` +
+    `1️⃣ *Storage Type:* (Overhead Sintex / Underground RCC Sump / Cement Tank)\n` +
+    `2️⃣ *Capacity:* (approx 1,000L / 2,000L / 5,000L+)\n` +
+    `3️⃣ *Water Source:* (Borewell / Siruvani / Mixed)\n` +
+    `4️⃣ *Location & Address:* (e.g. RS Puram / Saravanampatti / Gandhipuram)\n` +
+    `5️⃣ *Preferred Service Date & Time:* (Morning 8:30 AM / Afternoon / Weekend)\n\n` +
+    `Once you reply with these details, our hygiene supervisor will immediately lock in your appointment slot! 💧`;
+}
+
+function sendLeadAgentIntake(id) {
+  const ld = state.leads.find(x => x.id === id);
+  if (!ld) return;
+  const phone = (ld.phone || '').replace(/\D/g, '');
+  const text = buildAgentIntakeText(ld.name, 'en');
+  const url = phone.length >= 10
+    ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank');
+}
+
+function sendWhatsAppAgentMessage(mode = 'intake') {
+  const phoneInput = document.getElementById('waAgentPhone');
+  const nameInput = document.getElementById('waAgentName');
+  const rawPhone = phoneInput ? phoneInput.value.replace(/\D/g, '') : '';
+  const custName = nameInput ? nameInput.value.trim() : '';
+
+  const text = buildAgentIntakeText(custName, mode === 'tamil' ? 'tamil' : 'en');
+
+  let url;
+  if (rawPhone.length >= 10) {
+    url = `https://wa.me/91${rawPhone.slice(-10)}?text=${encodeURIComponent(text)}`;
+  } else {
+    url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+  window.open(url, '_blank');
+  showToast('Opening WhatsApp with Auto-Intake Agent message!');
+}
+
+function copyWhatsAppAgentScript() {
+  const nameInput = document.getElementById('waAgentName');
+  const custName = nameInput ? nameInput.value.trim() : '';
+  const text = buildAgentIntakeText(custName, 'en');
+  fallbackCopyText(text, '✓ Copied Auto-Agent Intake script to clipboard!');
 }
 
 function convertLeadToPosBill(id) {
@@ -1358,7 +1451,8 @@ function renderLeads() {
           <span class="badge ${ld.status === 'Completed' ? '' : isToday ? 'amber' : 'green'}">${isToday && ld.status !== 'Completed' ? 'TODAY' : ld.status}</span>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
-          <button class="mini-chip" style="background:var(--emerald-bg); color:var(--emerald); border-color:#A7F3D0; font-weight:800;" onclick="sendBookingConfirmWa('${ld.id}')">💬 Confirm on WhatsApp</button>
+          <button class="mini-chip" style="background:#25D366; color:#FFFFFF; border-color:#22C55E; font-weight:800;" onclick="sendLeadAgentIntake('${ld.id}')">🤖 Auto-Intake Agent (No Price)</button>
+          <button class="mini-chip" style="background:var(--emerald-bg); color:var(--emerald); border-color:#A7F3D0; font-weight:800;" onclick="sendBookingConfirmWa('${ld.id}')">💬 Confirm Booking</button>
           <button class="mini-chip" style="background:#E0F2FE; color:var(--primary-dark); border-color:#7DD3FC; font-weight:800;" onclick="convertLeadToPosBill('${ld.id}')">🧾 Open in POS Bill</button>
           ${ld.status !== 'Completed' ? `<button class="mini-chip" onclick="updateLeadStatus('${ld.id}', 'Completed')">✓ Mark Done</button>` : ''}
         </div>
