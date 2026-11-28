@@ -1589,8 +1589,7 @@ function buildReceiptText() {
   const h = state.houses[state.activeHouseIdx];
   const net = h.cart.reduce((s, i) => s + i.price * i.qty, 0);
   const gross = net ? net + 50 : 0;
-  const lines = h.cart.map(c => `• ${c.name} x${c.qty}: Rs. ${c.price * c.qty}`).join('
-');
+  const lines = h.cart.map(c => `• ${c.name} x${c.qty}: Rs. ${c.price * c.qty}`).join('\n');
   const rev = state.settings.review ? `
 ⭐ Rate our service on Google:
 ${state.settings.review}` : '';
@@ -1881,8 +1880,7 @@ function renderFinance() {
 }
 
 function exportPnlCsv() {
-  let csv = 'Type,Date,Category/Customer,Details,Amount(INR)
-';
+  let csv = 'Type,Date,Category/Customer,Details,Amount(INR)\n';
   state.history.forEach(r => { csv += `Income,${new Date(r.date).toLocaleDateString()},"${r.name} (${r.area})","${r.payMode}",${r.net}
 `; });
   state.expenses.forEach(e => { csv += `Expense,${new Date(e.date).toLocaleDateString()},"${e.cat}","${e.note || ''}",-${e.amt}
@@ -1898,8 +1896,7 @@ function renderHistory() {
 }
 
 function exportHistoryCsv() {
-  let csv = 'Invoice,Date,Flat,Customer,WhatsApp,Area,Address,PaymentMode,NetAmount,NextDue
-';
+  let csv = 'Invoice,Date,Flat,Customer,WhatsApp,Area,Address,PaymentMode,NetAmount,NextDue\n';
   state.history.forEach(r => { csv += `${r.id},${new Date(r.date).toLocaleDateString()},"${r.flat}","${r.name}",${r.wa},"${r.area}","${r.address}",${r.payMode},${r.net},"${r.due}"
 `; });
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'AquaClean_CBE_History.csv'; a.click();
@@ -1928,8 +1925,7 @@ async function checkOTAUpdate(manual) {
 }
 
 function downloadStandaloneHtml() {
-  const html = '<!DOCTYPE html>
-' + document.documentElement.outerHTML;
+  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'AquaClean_CBE_Tablet_App_v9.html'; a.click();
 }
 
