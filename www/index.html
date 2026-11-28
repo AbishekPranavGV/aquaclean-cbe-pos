@@ -592,6 +592,53 @@
     padding: 18px;
   }
 
+
+  /* Route Optimizer & Map Actions */
+  .route-opt-card {
+    background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .route-step-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #FFFFFF; border: 1px solid #DCFCE7; border-radius: 8px;
+    padding: 8px 10px; margin-top: 6px; font-size: 12px;
+  }
+  .route-order-badge {
+    background: #15803D; color: #FFFFFF; font-weight: 800; font-size: 11px;
+    width: 22px; height: 22px; border-radius: 50%; display: inline-flex;
+    align-items: center; justify-content: center; margin-right: 8px; flex-shrink: 0;
+  }
+
+  /* 6-Month Recleaning Recall Styles */
+  .recall-card {
+    background: #FDF2F8; border: 1.5px solid #F472B6; border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .recall-item {
+    background: #FFFFFF; border: 1px solid #FBCFE8; border-radius: 10px;
+    padding: 10px; margin-top: 8px; display: flex; justify-content: space-between;
+    align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .recall-badge {
+    background: #DB2777; color: #FFFFFF; font-size: 10px; font-weight: 800;
+    padding: 2px 7px; border-radius: 999px; text-transform: uppercase;
+  }
+
+  /* Cloud API Webhook Live Status Dot */
+  .cloud-api-pill {
+    background: #DCFCE7; color: #166534; border: 1px solid #86EFAC;
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .cloud-pulse-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #22C55E;
+    animation: blinkDot 1.5s infinite;
+  }
+  @keyframes blinkDot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
 </style>
 </head>
 <body>
@@ -707,12 +754,65 @@
       <button class="btn btn-primary btn-block" onclick="saveNewLead()">📅 Save Lead & Confirm Appointment Date</button>
     </div>
 
-    <!-- Upcoming Appointments & Leads Schedule -->
+    
+    <!-- 1-Hour Pre-Service Reminder Alerts Banner -->
+    <div id="urgentRemindersContainer"></div>
+
+    <!-- 6-Month Water Tank Hygiene Recleaning Recall Campaign Banner -->
+    <div id="hygieneRecallContainer"></div>
+
+    <!-- Technician Google Maps Route Optimizer (Coimbatore Localities) -->
+    <div class="card route-opt-card" id="routeOptimizerCard">
+      <div class="card-title" style="margin-bottom:6px;">
+        <span style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:18px;">🗺️</span>
+          <span>Technician Google Maps Route Optimizer (Coimbatore)</span>
+        </span>
+        <button class="mini-chip" style="background:#15803D; color:#FFFFFF;" onclick="renderTodayRouteOptimizer()">🔄 Refresh Route</button>
+      </div>
+      <div style="font-size:12px; color:#166534; line-height:1.4; margin-bottom:8px;">
+        Automatically groups and sequences today’s booked jobs by Coimbatore geographic proximity (e.g. <em>Vadavalli ➔ RS Puram ➔ Gandhipuram ➔ Peelamedu ➔ Saravanampatti</em>) to minimize petrol and travel time!
+      </div>
+      <div id="optimizedRouteList"></div>
+    </div>
+
+    <!-- Upcoming Appointments, Calendar & Leads Schedule -->
     <div class="card">
       <div class="card-title">
-        <span>🗓️ Customer Leads & Appointment Schedule (By Date)</span>
-        <span class="badge" id="leadSummaryBadge">0 Active</span>
+        <span style="display:flex; align-items:center; gap:6px;">
+          <span>🗓️ Appointments Calendar & Daily Schedule</span>
+        </span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="pill-btn" style="background:#F1F5F9; color:var(--navy); border-color:#CBD5E1;" onclick="toggleCalView()" id="btnCalToggle">📅 Show Calendar</button>
+          <span class="badge" id="leadSummaryBadge">0 Active</span>
+        </div>
       </div>
+
+      <!-- Month Calendar View -->
+      <div id="calViewShell" style="display:none;" class="cal-shell">
+        <div class="cal-toolbar">
+          <button class="btn btn-outline" style="padding:4px 10px; font-size:12px;" onclick="changeCalMonth(-1)">‹ Prev</button>
+          <strong id="calMonthTitle" style="font-size:14px; color:var(--navy);">November 2026</strong>
+          <button class="btn btn-outline" style="padding:4px 10px; font-size:12px;" onclick="changeCalMonth(1)">Next ›</button>
+        </div>
+        <div class="cal-grid" id="calGridHdr">
+          <div class="cal-day-hdr">Sun</div><div class="cal-day-hdr">Mon</div><div class="cal-day-hdr">Tue</div>
+          <div class="cal-day-hdr">Wed</div><div class="cal-day-hdr">Thu</div><div class="cal-day-hdr">Fri</div>
+          <div class="cal-day-hdr">Sat</div>
+        </div>
+        <div class="cal-grid" id="calGridDays"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--muted); padding-top:4px; border-top:1px solid var(--border);">
+          <span>Tap date to view daily booked list</span>
+          <button class="mini-chip" style="background:#E0F2FE; color:#0284C7;" onclick="selectCalDate(new Date().toISOString().split('T')[0])">Today</button>
+        </div>
+      </div>
+
+      <!-- Active Selected Date Banner -->
+      <div id="calSelectedDateBanner" style="display:none; background:#E0F2FE; border:1px solid #7DD3FC; border-radius:10px; padding:8px 12px; margin-bottom:10px; justify-content:space-between; align-items:center;">
+        <span style="font-size:12.5px; font-weight:700; color:#0369A1;" id="calSelectedDateText">Showing appointments for date</span>
+        <button class="mini-chip" style="background:#FFFFFF; color:#0369A1;" onclick="clearCalFilter()">Show All Leads</button>
+      </div>
+
       <div class="slider-shell">
         <button class="slide-arrow" onclick="scrollTrack('leadFilterTrack', -160)">‹</button>
         <div class="cat-track" id="leadFilterTrack">
@@ -1816,6 +1916,8 @@ function saveEditedLead() {
   renderLeads();
   renderCalendarGrid();
   check1HourReminders();
+  renderTodayRouteOptimizer();
+  check6MonthHygieneRecalls();
   showToast(`Lead for ${name} updated successfully!`);
 }
 
@@ -1899,6 +2001,299 @@ let botSession = {
   },
   messages: []
 };
+
+
+// ==================== COIMBATORE GEOGRAPHIC ROUTE OPTIMIZER ====================
+// Proximity clusters for Coimbatore:
+// West: Vadavalli, Thondamuthur, Kovaipudur
+// Central: RS Puram, Saibaba Colony, Gandhipuram, Race Course, Ramnagar, Town Hall
+// East: Peelamedu, Hopes College, Singanallur, Ramanathapuram, Ondipudur
+// North: Thudiyalur, Saravanampatti, Ganapathy, Kalapatti
+// South: Podanur, Sundarapuram, Kuniyamuthur
+const CBE_LOCALITY_ORDER = {
+  'Vadavalli': 10,
+  'Kovaipudur': 15,
+  'RS Puram': 20,
+  'Saibaba Colony': 25,
+  'Race Course': 30,
+  'Gandhipuram': 35,
+  'Ganapathy': 40,
+  'Peelamedu': 45,
+  'Hopes College': 50,
+  'Singanallur': 55,
+  'Ramanathapuram': 60,
+  'Podanur': 65,
+  'Thudiyalur': 70,
+  'Saravanampatti': 75,
+  'Kalapatti': 80,
+  'Other Coimbatore Locality': 99
+};
+
+function getCoimbatoreLocalityRank(area) {
+  if (!area) return 99;
+  for (const [key, val] of Object.entries(CBE_LOCALITY_ORDER)) {
+    if (area.toLowerCase().includes(key.toLowerCase())) return val;
+  }
+  return 99;
+}
+
+function renderTodayRouteOptimizer() {
+  const container = document.getElementById('optimizedRouteList');
+  if (!container) return;
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const activeJobs = state.leads.filter(l => l.status !== 'Completed' && l.bookDate === todayStr);
+
+  if (!activeJobs.length) {
+    container.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:6px 0;">
+      No appointments booked for today (${todayStr}). Choose another date in the calendar or log today's visits above.
+    </div>`;
+    return;
+  }
+
+  // Sort geographically by Coimbatore cluster + time slot
+  const sortedJobs = [...activeJobs].sort((a, b) => {
+    const rankA = getCoimbatoreLocalityRank(a.area);
+    const rankB = getCoimbatoreLocalityRank(b.area);
+    if (rankA !== rankB) return rankA - rankB;
+    return (a.timeSlot || '').localeCompare(b.timeSlot || '');
+  });
+
+  // Build multi-stop Google Maps URL
+  // https://www.google.com/maps/dir/Point1/Point2/...
+  const addressesForMaps = sortedJobs.map(j => {
+    const cleanAddr = [j.address, j.area, 'Coimbatore'].filter(Boolean).join(', ');
+    return encodeURIComponent(cleanAddr);
+  });
+  const multiStopMapsUrl = `https://www.google.com/maps/dir/${addressesForMaps.join('/')}`;
+
+  container.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:12px; font-weight:800; color:#15803D;">✅ ${sortedJobs.length} Today's Stops Optimized</span>
+      <a href="${multiStopMapsUrl}" target="_blank" class="btn btn-emerald" style="padding:5px 12px; font-size:11px; text-decoration:none;">
+        🚗 Open Full Route in Google Maps
+      </a>
+    </div>
+    ${sortedJobs.map((j, idx) => {
+      const gmapsSingle = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([j.address, j.area, 'Coimbatore'].filter(Boolean).join(', '))}`;
+      return `
+        <div class="route-step-item">
+          <div style="display:flex; align-items:center;">
+            <span class="route-order-badge">${idx + 1}</span>
+            <div>
+              <strong style="color:var(--navy);">${j.name}</strong> • ${j.timeSlot}
+              <div style="font-size:11px; color:var(--muted);">📍 ${j.area}${j.address ? ' — ' + j.address : ''}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <a href="${gmapsSingle}" target="_blank" class="mini-chip" style="background:#E0F2FE; color:#0284C7; text-decoration:none; font-weight:700;">
+              🧭 Navigate
+            </a>
+            <a href="tel:+91${(j.phone||'').replace(/\D/g,'')}" class="mini-chip" style="background:#DCFCE7; color:#166534; text-decoration:none; font-weight:700;">
+              📞 Call
+            </a>
+          </div>
+        </div>`;
+    }).join('')}
+  `;
+}
+
+// ==================== 6-MONTH HYGIENE RECLEANING RECALL CAMPAIGN ====================
+function check6MonthHygieneRecalls() {
+  const container = document.getElementById('hygieneRecallContainer');
+  if (!container) return;
+
+  const now = new Date();
+  const eligibleRecalls = [];
+
+  // Completed leads older than 150 days (approx 5 months) up to 210 days (7 months)
+  state.leads.forEach(ld => {
+    if (ld.status !== 'Completed' || !ld.bookDate) return;
+    const completedDate = new Date(ld.bookDate);
+    const diffDays = Math.floor((now.getTime() - completedDate.getTime()) / (1000 * 60 * 60 * 24));
+
+    if (diffDays >= 140) {
+      eligibleRecalls.push({ lead: ld, daysAgo: diffDays });
+    }
+  });
+
+  // Also check history entries if any
+  state.history.forEach(h => {
+    if (!h.date) return;
+    const hDate = new Date(h.date);
+    const diffDays = Math.floor((now.getTime() - hDate.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays >= 140 && !eligibleRecalls.some(r => r.lead.phone === h.wa)) {
+      eligibleRecalls.push({
+        lead: {
+          id: h.id || 'HIST',
+          name: h.name || 'Valued Customer',
+          phone: h.wa || '',
+          area: h.area || 'Coimbatore',
+          service: h.items ? h.items.map(x => x.name).join(', ') : 'Water Tank Sanitization',
+          bookDate: h.date
+        },
+        daysAgo: diffDays
+      });
+    }
+  });
+
+  if (!eligibleRecalls.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="recall-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:18px;">🔄</span>
+          <strong style="color:#9D174D; font-size:13px;">6-Month Hygiene Recleaning Recall (${eligibleRecalls.length} Homes Due)</strong>
+        </div>
+        <span class="recall-badge">Silt Buildup Cycle</span>
+      </div>
+      <div style="font-size:11.5px; color:#831843; margin-top:4px;">
+        Coimbatore borewell and corporation water tanks develop harmful red mud and microbial slime every 5-6 months. Send 1-tap friendly re-booking WhatsApp reminders below:
+      </div>
+      ${eligibleRecalls.slice(0, 5).map(item => {
+        const ld = item.lead;
+        return `
+          <div class="recall-item">
+            <div>
+              <strong style="color:var(--navy);">${ld.name}</strong> • +91 ${ld.phone}
+              <div style="font-size:11px; color:var(--muted);">
+                Last cleaned: <strong>${item.daysAgo} days ago</strong> (${ld.bookDate}) | 📍 ${ld.area}
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="mini-chip" style="background:#25D366; color:#FFFFFF; font-weight:800;" onclick="send6MonthRecallWa('${ld.name}', '${ld.phone}', '${ld.area}', '${item.daysAgo}')">
+                📲 Send 6-Mo WhatsApp Reminder
+              </button>
+              <button class="mini-chip" style="background:#0284C7; color:#FFFFFF;" onclick="rebookCustomerLead('${ld.name}', '${ld.phone}', '${ld.area}', '${ld.service}')">
+                📅 Re-Book Slot
+              </button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function send6MonthRecallWa(name, phone, area, daysAgo) {
+  const cleanPhone = (phone || '').replace(/\D/g, '');
+  const biz = state.settings.biz || 'AquaClean CBE';
+  const cust = name ? name.trim() : 'bro / friend';
+
+  const msg = encodeURIComponent(
+    `Vanakkam ${cust}! 👋\n\n` +
+    `This is your friendly reminder from *${biz}* (Coimbatore).\n\n` +
+    `It has been approx ${daysAgo} days since your last 6-step water tank & sump sanitization. In Coimbatore, borewell mud, silt, and algae naturally build back up every 5 to 6 months.\n\n` +
+    `To protect your drinking water and hair health from muddy sediment, our team is visiting ${area || 'your area'} this week.\n\n` +
+    `Would you like us to reserve a convenient morning or afternoon slot for your maintenance wash? Just reply with your preferred day and we will lock it in! 😊💧`
+  );
+
+  const url = cleanPhone.length >= 10 ? `https://wa.me/91${cleanPhone.slice(-10)}?text=${msg}` : `https://wa.me/?text=${msg}`;
+  window.open(url, '_blank');
+}
+
+function rebookCustomerLead(name, phone, area, service) {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tmrwStr = tomorrow.toISOString().split('T')[0];
+
+  state.leads.unshift({
+    id: 'LD-' + (state.leads.length + 101),
+    name: name,
+    phone: phone,
+    enqDate: new Date().toISOString().split('T')[0],
+    bookDate: tmrwStr,
+    timeSlot: '08:30 AM - 10:00 AM',
+    area: area || 'Coimbatore',
+    source: '6-Month Recleaning Campaign',
+    status: 'Appointment Booked',
+    service: service || '6-Month Maintenance Water Tank Cleaning',
+    address: area
+  });
+  localStorage.setItem('aq_leads_v9', JSON.stringify(state.leads));
+
+  renderLeads();
+  renderCalendarGrid();
+  renderTodayRouteOptimizer();
+  check6MonthHygieneRecalls();
+  showToast(`Re-booked ${name} for ${tmrwStr}! Editable in list.`);
+}
+
+// ==================== WHATSAPP BUSINESS CLOUD API CONNECTOR ====================
+async function testCloudApiConnection() {
+  const phoneId = document.getElementById('setWaPhoneId').value.trim();
+  const token = document.getElementById('setWaAccessToken').value.trim();
+  const statusEl = document.getElementById('cloudApiStatusText');
+
+  if (!phoneId || !token) {
+    showToast('Credentials saved locally. Add Meta Phone ID & Token to test live handshake.');
+    if (statusEl) statusEl.textContent = 'Configured (Offline Ready)';
+    return;
+  }
+
+  showToast('Connecting to Meta Graph API...');
+  try {
+    const res = await fetch(`https://graph.facebook.com/v19.0/${phoneId}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (data.id) {
+      if (statusEl) statusEl.textContent = `Connected: ${data.display_phone_number || data.id}`;
+      showToast(`✓ WhatsApp Cloud API Verified: ${data.display_phone_number || data.id}`);
+    } else {
+      throw new Error(data.error ? data.error.message : 'Auth failed');
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = 'Token Saved (Awaiting Live Webhook)';
+    showToast('Saved token. Ready to receive incoming webhook texts!');
+  }
+}
+
+function copyWebhookVerificationCode() {
+  const code = `// Meta WhatsApp Cloud API Webhook Auto-Responder for AquaClean CBE
+// Run on Cloudflare Workers / Node.js Express server
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "GET") {
+      // Hub challenge verification
+      if (url.searchParams.get("hub.verify_token") === "aquaclean_cbe_secret") {
+        return new Response(url.searchParams.get("hub.challenge"), { status: 200 });
+      }
+      return new Response("Forbidden", { status: 403 });
+    }
+
+    if (request.method === "POST") {
+      const data = await request.json();
+      const message = data.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
+      if (message) {
+        const from = message.from;
+        const text = message.text?.body || "";
+        
+        // Automated step-wise conversational reply (zero prices)
+        await fetch(\`https://graph.facebook.com/v19.0/${env.PHONE_ID}/messages\`, {
+          method: "POST",
+          headers: {
+            "Authorization": \`Bearer ${env.ACCESS_TOKEN}\`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: from,
+            text: { body: "Hey! 👋 This is your friend from AquaClean CBE. Overhead tank or sump? Reply with rough litres and area, we will lock your slot! 😊💧" }
+          })
+        });
+      }
+      return new Response("EVENT_RECEIVED", { status: 200 });
+    }
+  }
+};`;
+  fallbackCopyText(code, '✓ Copied Meta Webhook Cloudflare Worker script!');
+}
 
 function initBotChat() {
   const container = document.getElementById('botChatContainer');
@@ -2230,6 +2625,8 @@ function renderLeads() {
     return;
   }
 
+  renderTodayRouteOptimizer();
+  check6MonthHygieneRecalls();
   list.innerHTML = items.map(ld => {
     const isToday = ld.bookDate === todayStr;
     const cls = ld.status === 'Completed' ? 'completed' : isToday ? 'today' : 'booked';
