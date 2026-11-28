@@ -466,6 +466,132 @@
       gap: 12px;
     }
   }
+
+  /* Calendar & 1-Hour Reminder Styles */
+  .reminder-alert-card {
+    background: #FEF3C7;
+    border: 1.5px solid #F59E0B;
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 12px rgba(245,158,11,0.12);
+  }
+  .reminder-chip {
+    background: #D97706; color: #FFFFFF; font-size: 10.5px; font-weight: 800;
+    padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.3px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .cal-shell {
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; margin-bottom: 12px;
+  }
+  .cal-toolbar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-bottom: 8px;
+  }
+  .cal-day-hdr {
+    font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 0; text-transform: uppercase;
+  }
+  .cal-cell {
+    background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 2px; min-height: 46px; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; cursor: pointer; transition: 0.15s;
+    font-size: 12px; font-weight: 600; color: var(--navy); position: relative;
+  }
+  .cal-cell:active { transform: scale(0.96); }
+  .cal-cell.today {
+    background: #E0F2FE; border-color: #0284C7; color: #0284C7; font-weight: 800;
+  }
+  .cal-cell.selected {
+    background: #0284C7; color: #FFFFFF; border-color: #0369A1;
+  }
+  .cal-cell.empty {
+    background: transparent; border-color: transparent; cursor: default;
+  }
+  .cal-count-badge {
+    font-size: 9px; font-weight: 800; background: #059669; color: #FFFFFF;
+    border-radius: 999px; padding: 1px 4px; margin-top: 2px;
+  }
+  .cal-cell.selected .cal-count-badge {
+    background: #FFFFFF; color: #0284C7;
+  }
+
+  /* WhatsApp Interactive Chat Simulator */
+  .chat-box-shell {
+    background: #E5DDD5;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    padding: 12px;
+    max-height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .chat-bubble {
+    max-width: 85%;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    word-break: break-word;
+  }
+  .chat-bubble.bot {
+    background: #FFFFFF;
+    color: #111827;
+    align-self: flex-start;
+    border-top-left-radius: 2px;
+  }
+  .chat-bubble.user {
+    background: #DCF8C6;
+    color: #111827;
+    align-self: flex-end;
+    border-top-right-radius: 2px;
+  }
+  .chat-bubble .msg-time {
+    font-size: 9.5px;
+    color: #6B7280;
+    text-align: right;
+    margin-top: 3px;
+  }
+  .chat-quick-actions {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 0 8px;
+    scrollbar-width: none;
+  }
+  .chat-quick-actions::-webkit-scrollbar { display: none; }
+  .quick-chip {
+    background: #FFFFFF;
+    border: 1px solid #25D366;
+    color: #166534;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .quick-chip:active { background: #DCF8C6; }
+
+  /* Edit Lead Modal */
+  .lead-modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.65);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+    padding: 14px;
+  }
+  .lead-modal-dialog {
+    background: #FFFFFF; border-radius: var(--radius); width: 100%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    padding: 18px;
+  }
+
 </style>
 </head>
 <body>
@@ -1269,6 +1395,534 @@ function initLeadDates() {
   document.getElementById('ldBookDate').value = tomorrow;
 }
 
+
+// ==================== CALENDAR, DAILY LIST & 1-HOUR REMINDERS ENGINE ====================
+let calState = {
+  activeDate: null,
+  viewYear: new Date().getFullYear(),
+  viewMonth: new Date().getMonth(),
+  showCal: false
+};
+
+function toggleCalView() {
+  calState.showCal = !calState.showCal;
+  const shell = document.getElementById('calViewShell');
+  const btn = document.getElementById('btnCalToggle');
+  if (shell) shell.style.display = calState.showCal ? 'block' : 'none';
+  if (btn) btn.textContent = calState.showCal ? '🔼 Hide Calendar' : '📅 Show Calendar';
+  if (calState.showCal) renderCalendarGrid();
+}
+
+function changeCalMonth(delta) {
+  calState.viewMonth += delta;
+  if (calState.viewMonth < 0) {
+    calState.viewMonth = 11;
+    calState.viewYear--;
+  } else if (calState.viewMonth > 11) {
+    calState.viewMonth = 0;
+    calState.viewYear++;
+  }
+  renderCalendarGrid();
+}
+
+function renderCalendarGrid() {
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const title = document.getElementById('calMonthTitle');
+  if (title) title.textContent = `${monthNames[calState.viewMonth]} ${calState.viewYear}`;
+
+  const grid = document.getElementById('calGridDays');
+  if (!grid) return;
+
+  const firstDay = new Date(calState.viewYear, calState.viewMonth, 1).getDay();
+  const daysInMonth = new Date(calState.viewYear, calState.viewMonth + 1, 0).getDate();
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  // Count active leads per date
+  const countsByDate = {};
+  state.leads.forEach(ld => {
+    if (!ld.bookDate) return;
+    countsByDate[ld.bookDate] = (countsByDate[ld.bookDate] || 0) + 1;
+  });
+
+  let cellsHtml = '';
+  // Empty cells for padding
+  for (let i = 0; i < firstDay; i++) {
+    cellsHtml += '<div class="cal-cell empty"></div>';
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const mm = String(calState.viewMonth + 1).padStart(2, '0');
+    const dd = String(d).padStart(2, '0');
+    const dateStr = `${calState.viewYear}-${mm}-${dd}`;
+
+    const isToday = dateStr === todayStr;
+    const isSelected = dateStr === calState.activeDate;
+    const count = countsByDate[dateStr] || 0;
+
+    let cls = 'cal-cell';
+    if (isToday) cls += ' today';
+    if (isSelected) cls += ' selected';
+
+    cellsHtml += `
+      <div class="${cls}" onclick="selectCalDate('${dateStr}')">
+        <span>${d}</span>
+        ${count > 0 ? `<span class="cal-count-badge">${count} job${count > 1 ? 's' : ''}</span>` : ''}
+      </div>`;
+  }
+  grid.innerHTML = cellsHtml;
+}
+
+function selectCalDate(dateStr) {
+  calState.activeDate = dateStr;
+  const banner = document.getElementById('calSelectedDateBanner');
+  const bannerText = document.getElementById('calSelectedDateText');
+  if (banner && bannerText) {
+    banner.style.display = 'flex';
+    bannerText.textContent = `📅 Showing appointments for: ${dateStr}`;
+  }
+  renderCalendarGrid();
+  renderLeads();
+}
+
+function clearCalFilter() {
+  calState.activeDate = null;
+  const banner = document.getElementById('calSelectedDateBanner');
+  if (banner) banner.style.display = 'none';
+  renderCalendarGrid();
+  renderLeads();
+}
+
+function parseSlotStartTime(slot) {
+  if (!slot) return null;
+  // e.g. "08:30 AM - 10:00 AM" or "02:00 PM"
+  const match = slot.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!match) return null;
+  let h = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  const ampm = match[3].toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  return { hours: h, minutes: m };
+}
+
+function check1HourReminders() {
+  const container = document.getElementById('urgentRemindersContainer');
+  if (!container) return;
+
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+
+  const urgentList = [];
+
+  state.leads.forEach(ld => {
+    if (ld.status === 'Completed' || !ld.bookDate) return;
+    if (ld.bookDate !== todayStr) return;
+
+    const timeObj = parseSlotStartTime(ld.timeSlot);
+    if (!timeObj) return;
+
+    const apptTime = new Date();
+    apptTime.setHours(timeObj.hours, timeObj.minutes, 0, 0);
+
+    const diffMs = apptTime.getTime() - now.getTime();
+    const diffMinutes = Math.floor(diffMs / 60000);
+
+    // If appointment is within next 90 minutes (or started within last 15 mins)
+    if (diffMinutes >= -15 && diffMinutes <= 90) {
+      urgentList.push({ lead: ld, diffMinutes, apptTime });
+    }
+  });
+
+  if (!urgentList.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = urgentList.map(item => {
+    const ld = item.lead;
+    const mins = item.diffMinutes;
+    const statusText = mins <= 0 ? 'Starting right now!' : `In ${mins} minutes (${ld.timeSlot})`;
+    return `
+      <div class="reminder-alert-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:18px;">⏰</span>
+            <div>
+              <span class="reminder-chip">⚡ 1-Hour Reminder</span>
+              <strong style="font-size:13px; color:#92400E; margin-left:6px;">${ld.name}</strong>
+              <span style="font-size:12px; font-weight:700; color:#B45309;"> • +91 ${ld.phone}</span>
+            </div>
+          </div>
+          <span style="font-size:11.5px; font-weight:800; color:#B45309;">${statusText}</span>
+        </div>
+        <div style="font-size:12px; color:#78350F; margin:6px 0 8px;">
+          📍 <strong>${ld.area}</strong>${ld.address ? ' — ' + ld.address : ''} | 💧 ${ld.service}
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="mini-chip" style="background:#25D366; color:#FFFFFF; border-color:#22C55E; font-weight:800;" onclick="send1HourReminderWa('${ld.id}')">
+            📲 WhatsApp 1-Hr Friendly Reminder
+          </button>
+          <button class="mini-chip" style="background:#0284C7; color:#FFFFFF;" onclick="convertLeadToPosBill('${ld.id}')">
+            🧾 Load into POS Bill
+          </button>
+          <button class="mini-chip" style="background:#FFFFFF; color:#92400E; border-color:#F59E0B;" onclick="openLeadEditModal('${ld.id}')">
+            ✏️ Edit Slot / Lead
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function send1HourReminderWa(id) {
+  const ld = state.leads.find(x => x.id === id);
+  if (!ld) return;
+  const phone = (ld.phone || '').replace(/D/g, '');
+  const biz = state.settings.biz || 'AquaClean CBE';
+  const msg = encodeURIComponent(
+    `Vanakkam ${ld.name}! 👋\n\n` +
+    `Just a quick friendly update from *${biz}* — our team is scheduled to reach your place at *${ld.timeSlot}* today (${ld.bookDate}) for your water tank sanitization.\n\n` +
+    `📍 Location: ${ld.area}${ld.address ? ' (' + ld.address + ')' : ''}\n` +
+    `💧 Service: ${ld.service}\n\n` +
+    `Our technician will call you 10-15 mins before arrival. If you need any timing adjustment or landmark guide, please reply here. See you shortly! 😊`
+  );
+  const url = phone.length >= 10 ? `https://wa.me/91${phone.slice(-10)}?text=${msg}` : `https://wa.me/?text=${msg}`;
+  window.open(url, '_blank');
+}
+
+// ==================== EDITABLE LEADS MANAGER ====================
+function openLeadEditModal(id) {
+  const ld = state.leads.find(x => x.id === id);
+  if (!ld) return;
+
+  document.getElementById('editLdId').value = ld.id;
+  document.getElementById('editLdName').value = ld.name || '';
+  document.getElementById('editLdPhone').value = ld.phone || '';
+  document.getElementById('editLdBookDate').value = ld.bookDate || '';
+  document.getElementById('editLdTimeSlot').value = ld.timeSlot || '08:30 AM - 10:00 AM';
+  document.getElementById('editLdStatus').value = ld.status || 'Appointment Booked';
+  document.getElementById('editLdArea').value = ld.area || '';
+  document.getElementById('editLdAddress').value = ld.address || '';
+  document.getElementById('editLdService').value = ld.service || '';
+
+  const modal = document.getElementById('leadEditModal');
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeLeadEditModal() {
+  const modal = document.getElementById('leadEditModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function saveEditedLead() {
+  const id = document.getElementById('editLdId').value;
+  const ld = state.leads.find(x => x.id === id);
+  if (!ld) return;
+
+  const name = document.getElementById('editLdName').value.trim();
+  const phone = document.getElementById('editLdPhone').value.trim();
+  const bookDate = document.getElementById('editLdBookDate').value;
+  const timeSlot = document.getElementById('editLdTimeSlot').value;
+  const status = document.getElementById('editLdStatus').value;
+  const area = document.getElementById('editLdArea').value.trim();
+  const address = document.getElementById('editLdAddress').value.trim();
+  const service = document.getElementById('editLdService').value.trim();
+
+  if (!name || !phone || !bookDate) {
+    showToast('Name, phone and appointment date are required!');
+    return;
+  }
+
+  ld.name = name;
+  ld.phone = phone;
+  ld.bookDate = bookDate;
+  ld.timeSlot = timeSlot;
+  ld.status = status;
+  ld.area = area || 'Coimbatore';
+  ld.address = address;
+  ld.service = service || 'Water Storage Tank Cleaning';
+
+  localStorage.setItem('aq_leads_v9', JSON.stringify(state.leads));
+  closeLeadEditModal();
+  renderLeads();
+  renderCalendarGrid();
+  check1HourReminders();
+  showToast(`Lead for ${name} updated successfully!`);
+}
+
+function deleteLeadFromEdit() {
+  const id = document.getElementById('editLdId').value;
+  if (!confirm('Are you sure you want to remove this appointment / lead?')) return;
+  state.leads = state.leads.filter(x => x.id !== id);
+  localStorage.setItem('aq_leads_v9', JSON.stringify(state.leads));
+  closeLeadEditModal();
+  renderLeads();
+  renderCalendarGrid();
+  check1HourReminders();
+  showToast('Lead deleted.');
+}
+
+// ==================== INFORMAL & VERY FRIENDLY WHATSAPP INTAKE BOT ====================
+function buildFriendlyIntakeText(name, lang = 'en') {
+  const biz = state.settings.biz || 'AquaClean CBE';
+  const cust = name ? name.trim() : 'bro / friend';
+
+  if (lang === 'friendly_ta') {
+    return `வணக்கம் ${cust}! 😊\n\n` +
+      `*${biz}* - வாட்டர் டேங்க் & சம்ப் கிளீனிங் டீமிலிருந்து பேசுறோம்ங்க.\n\n` +
+      `எங்க டீம் நவீன மெஷினரி வெச்சு யாரும் தொட்டிக்குள்ள இறங்காம, சேறு, பாசி எல்லாத்தையும் பக்காவா வேக்யூம் & ஜெட் வாஷ் பண்ணி தரோம்!\n\n` +
+      `உங்களுக்கு எந்த தேதியில பண்ணலாம்னு புக் பண்ண, இந்த சின்ன விபரங்கள் மட்டும் கொஞ்சம் சொல்லிடுங்க:\n\n` +
+      `1. மாடி சின்டெக்ஸ் டேங்கா இல்ல தரை சம்ப்பா?\n` +
+      `2. டேங்க் எவ்வளவு லிட்டர் இருக்கும்? (1000L / 2000L / சும்மா ஒரு தோராய அளவு)\n` +
+      `3. உங்க ஏரியா & லேண்ட்மார்க் (எ.கா. பீளமேடு, RS புரம், சரவணம்பட்டி)\n` +
+      `4. எந்த தேதியில, எந்த நேரத்துல நாங்க வந்தா சௌகரியமா இருக்கும்?\n\n` +
+      `நீங்க மெசேஜ் பண்ணுங்க, நாங்க உடனே உங்களுக்கு ஸ்லாட் கன்ஃபார்ம் பண்ணிடுறோம்ங்க! 👍`;
+  }
+
+  return `Hey ${cust}! 👋\n\n` +
+    `Hope you're having a great day! This is your friend from *${biz}* (Coimbatore).\n\n` +
+    `We help homes get 100% crystal clean, sludge-free water using mechanized mud vacuums and high-pressure jet wash — zero barefoot entry inside your tank!\n\n` +
+    `To quickly set up your cleaning visit, just drop me a few quick details:\n\n` +
+    `1️⃣ Overhead Sintex tank or ground sump?\n` +
+    `2️⃣ Approx capacity (1000L, 2000L or rough size)?\n` +
+    `3️⃣ Your area / street in Coimbatore?\n` +
+    `4️⃣ What date & preferred time works best for you?\n\n` +
+    `Just reply with these, and I'll immediately lock in a technician slot for you! 😊💧`;
+}
+
+function sendWhatsAppAgentMessage(mode = 'friendly_en') {
+  const phoneInput = document.getElementById('waAgentPhone');
+  const nameInput = document.getElementById('waAgentName');
+  const rawPhone = phoneInput ? phoneInput.value.replace(/\D/g, '') : '';
+  const custName = nameInput ? nameInput.value.trim() : '';
+
+  const text = buildFriendlyIntakeText(custName, mode === 'friendly_ta' ? 'friendly_ta' : 'friendly_en');
+
+  let url;
+  if (rawPhone.length >= 10) {
+    url = `https://wa.me/91${rawPhone.slice(-10)}?text=${encodeURIComponent(text)}`;
+  } else {
+    url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+  window.open(url, '_blank');
+  showToast('Opening WhatsApp with friendly auto-intake greeting!');
+}
+
+function copyWhatsAppAgentScript() {
+  const nameInput = document.getElementById('waAgentName');
+  const custName = nameInput ? nameInput.value.trim() : '';
+  const text = buildFriendlyIntakeText(custName, 'friendly_en');
+  fallbackCopyText(text, '✓ Copied friendly auto-intake script to clipboard!');
+}
+
+// Interactive In-App Bot State & Dialogue Flow
+let botSession = {
+  step: 0,
+  data: {
+    name: 'Customer',
+    phone: '',
+    tankType: '',
+    capacity: '',
+    area: '',
+    address: '',
+    date: '',
+    slot: ''
+  },
+  messages: []
+};
+
+function initBotChat() {
+  const container = document.getElementById('botChatContainer');
+  if (!container) return;
+  if (!botSession.messages.length) {
+    botSession.messages.push({
+      sender: 'bot',
+      time: formatTimeNow(),
+      text: `Vanakkam! 👋 I am your friendly booking buddy at *${state.settings.biz || 'AquaClean CBE'}*. How can I help with your water tank cleaning today?`
+    });
+  }
+  renderBotChat();
+}
+
+function formatTimeNow() {
+  const d = new Date();
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderBotChat() {
+  const container = document.getElementById('botChatContainer');
+  const actions = document.getElementById('botQuickActions');
+  if (!container) return;
+
+  container.innerHTML = botSession.messages.map(m => `
+    <div class="chat-bubble ${m.sender}">
+      <div>${m.text.replace(/\n/g, '<br>')}</div>
+      <div class="msg-time">${m.time}</div>
+    </div>`).join('');
+  container.scrollTop = container.scrollHeight;
+
+  // Render context-sensitive quick buttons
+  if (!actions) return;
+  let buttons = [];
+
+  if (botSession.step === 0) {
+    buttons = [
+      { text: "Need tank cleaning!", reply: "Hey, I want to get my water tank cleaned in Coimbatore." },
+      { text: "Overhead + Sump combo", reply: "I have both overhead Sintex and underground sump that need cleaning." },
+      { text: "Muddy borewell water", reply: "Water has heavy red mud and silt buildup." }
+    ];
+  } else if (botSession.step === 1) {
+    buttons = [
+      { text: "1000L Overhead Sintex", reply: "It is a 1000 Litre Sintex overhead tank." },
+      { text: "2000L Sintex + Sump", reply: "1000L Sintex + 4000L Underground RCC sump." },
+      { text: "Cement / RCC Tank", reply: "Concrete rooftop tank around 1500 Litres." }
+    ];
+  } else if (botSession.step === 2) {
+    buttons = [
+      { text: "RS Puram", reply: "RS Puram, West Sambandam Road" },
+      { text: "Peelamedu / Hopes", reply: "Peelamedu near PSG Tech" },
+      { text: "Saravanampatti", reply: "Saravanampatti, near IT Park" },
+      { text: "Saibaba Colony", reply: "Saibaba Colony, NSR Road" }
+    ];
+  } else if (botSession.step === 3) {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tmrwStr = tomorrow.toISOString().split('T')[0];
+    buttons = [
+      { text: "Tomorrow Morning", reply: `Tomorrow (${tmrwStr}) around 08:30 AM - 10:00 AM works great` },
+      { text: "Tomorrow 11:30 AM", reply: `Tomorrow (${tmrwStr}) at 11:30 AM - 01:00 PM slot` },
+      { text: "This Weekend", reply: "This coming Sunday morning 09:00 AM" }
+    ];
+  } else if (botSession.step === 4) {
+    buttons = [
+      { text: "Yes, book this appointment! ✅", reply: "Yes please, everything looks perfect! Confirm my slot." }
+    ];
+  }
+
+  actions.innerHTML = buttons.map(b => `
+    <button class="quick-chip" onclick="handleQuickBotReply('${encodeURIComponent(b.reply)}')">${b.text}</button>
+  `).join('');
+}
+
+function handleQuickBotReply(encodedReply) {
+  const reply = decodeURIComponent(encodedReply);
+  handleUserBotMessage(reply);
+}
+
+function sendUserChatMessage() {
+  const input = document.getElementById('botChatInput');
+  if (!input) return;
+  const txt = input.value.trim();
+  if (!txt) return;
+  input.value = '';
+  handleUserBotMessage(txt);
+}
+
+function handleUserBotMessage(txt) {
+  botSession.messages.push({
+    sender: 'user',
+    time: formatTimeNow(),
+    text: txt
+  });
+  renderBotChat();
+
+  setTimeout(() => {
+    processBotConversation(txt);
+  }, 450);
+}
+
+function processBotConversation(userText) {
+  const step = botSession.step;
+  let botReply = '';
+
+  if (step === 0) {
+    botSession.step = 1;
+    botReply = "Super! We'd love to take care of that for you. 😊 What kind of tank do you have at your place — is it an overhead Sintex, underground sump, or concrete tank? Roughly how many litres?";
+  } else if (step === 1) {
+    botSession.data.tankType = userText;
+    botSession.step = 2;
+    botReply = "Got it! That's very common with our 120-bar jet wash and sludge suction machine. Where in Coimbatore are you located? (Your area / landmark)";
+  } else if (step === 2) {
+    botSession.data.area = userText;
+    botSession.step = 3;
+    botReply = "Awesome, our technicians cover that area daily! What date and time slot would be most convenient for our team to arrive? (Morning 8:30am, 10:00am, or afternoon?)";
+  } else if (step === 3) {
+    botSession.data.slot = userText;
+    // Extract date if present
+    const dateMatch = userText.match(/(\d{4}-\d{2}-\d{2})/);
+    const tmrw = new Date();
+    tmrw.setDate(tmrw.getDate() + 1);
+    botSession.data.date = dateMatch ? dateMatch[1] : tmrw.toISOString().split('T')[0];
+
+    // Assign slot
+    if (userText.includes('08:30') || userText.includes('Morning')) botSession.data.slot = '08:30 AM - 10:00 AM';
+    else if (userText.includes('11:30')) botSession.data.slot = '11:30 AM - 01:00 PM';
+    else if (userText.includes('02:00') || userText.includes('afternoon')) botSession.data.slot = '02:00 PM - 03:30 PM';
+    else botSession.data.slot = '08:30 AM - 10:00 AM';
+
+    const pInput = document.getElementById('waAgentPhone');
+    const nInput = document.getElementById('waAgentName');
+    if (pInput && pInput.value) botSession.data.phone = pInput.value.replace(/\D/g, '');
+    if (nInput && nInput.value) botSession.data.name = nInput.value.trim();
+
+    botSession.step = 4;
+    botReply = `Fantastic! Let me summarize your visit details:\n\n` +
+      `👤 Customer: *${botSession.data.name}*\n` +
+      `💧 Tank Service: *${botSession.data.tankType}*\n` +
+      `📍 Location: *${botSession.data.area}*\n` +
+      `📅 Proposed Date: *${botSession.data.date}* (${botSession.data.slot})\n\n` +
+      `Shall I go ahead and book this appointment into our schedule?`;
+  } else if (step === 4) {
+    botSession.step = 5;
+
+    // Automatically create a new editable lead in the list!
+    const newLead = {
+      id: 'LD-' + (state.leads.length + 101),
+      name: botSession.data.name || 'Friendly Customer',
+      phone: botSession.data.phone || '9876543210',
+      enqDate: new Date().toISOString().split('T')[0],
+      bookDate: botSession.data.date,
+      timeSlot: botSession.data.slot,
+      area: botSession.data.area.slice(0, 30) || 'Coimbatore',
+      source: 'WhatsApp Auto Intake Bot',
+      status: 'Appointment Booked',
+      service: botSession.data.tankType || 'Overhead Tank + Sump Sanitization',
+      address: botSession.data.area
+    };
+
+    state.leads.unshift(newLead);
+    localStorage.setItem('aq_leads_v9', JSON.stringify(state.leads));
+
+    renderLeads();
+    renderCalendarGrid();
+    check1HourReminders();
+
+    botReply = `🎉 Awesome! Your appointment is CONFIRMED and successfully added to our schedule!\n\n` +
+      `📋 Lead ID: *${newLead.id}*\n` +
+      `📅 Date & Time: *${newLead.bookDate} (${newLead.timeSlot})*\n\n` +
+      `Our technician will bring the full equipment. You can see and edit this booking in your daily leads list anytime! 😊💧`;
+  } else {
+    botReply = "Your appointment is already confirmed! If you'd like to book another flat or need any help, just tap 'Reset Chat' above.";
+  }
+
+  botSession.messages.push({
+    sender: 'bot',
+    time: formatTimeNow(),
+    text: botReply
+  });
+  renderBotChat();
+}
+
+function resetBotChat() {
+  botSession = {
+    step: 0,
+    data: { name: 'Customer', phone: '', tankType: '', capacity: '', area: '', address: '', date: '', slot: '' },
+    messages: []
+  };
+  initBotChat();
+  showToast('Chat simulator reset.');
+}
+
+// ==================== REVISED LEADS RENDERING WITH EDIT & REMINDER ====================
 function saveNewLead() {
   const name = document.getElementById('ldName').value.trim();
   const phone = document.getElementById('ldPhone').value.trim();
@@ -1302,11 +1956,17 @@ function saveNewLead() {
   document.getElementById('ldAddress').value = '';
 
   renderLeads();
+  renderCalendarGrid();
+  check1HourReminders();
   showToast(`Booked ${name} for ${bookDate} (${timeSlot})!`);
 }
 
 function filterLeads(f, btn) {
   state.leadFilter = f;
+  calState.activeDate = null; // Clear calendar specific filter when filter pill clicked
+  const banner = document.getElementById('calSelectedDateBanner');
+  if (banner) banner.style.display = 'none';
+
   document.querySelectorAll('#leadFilterTrack .cat-pill').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
   renderLeads();
@@ -1318,6 +1978,8 @@ function updateLeadStatus(id, newStatus) {
   ld.status = newStatus;
   localStorage.setItem('aq_leads_v9', JSON.stringify(state.leads));
   renderLeads();
+  renderCalendarGrid();
+  check1HourReminders();
   showToast(`Lead marked as ${newStatus}`);
 }
 
@@ -1337,69 +1999,15 @@ function sendBookingConfirmWa(id) {
   window.open(url, '_blank');
 }
 
-// ==================== WHATSAPP AUTO INTAKE AGENT (ZERO-PRICE) ====================
-function buildAgentIntakeText(name, lang = 'en') {
-  const biz = state.settings.biz || 'AquaClean CBE Hygiene';
-  const cust = name ? name.trim() : 'Customer';
-
-  if (lang === 'tamil') {
-    return `வணக்கம் ${cust} 🙏\n\n` +
-      `*${biz}* - வாட்டர் டேங்க் & சம்ப் சுத்திகரிப்பு சேவை குழுவிலிருந்து ஆட்டோ-அசிஸ்டண்ட் பேசுகிறேன்.\n\n` +
-      `எங்கள் 6-படி நவீன இயந்திர முறையில், யாரும் தொட்டிக்குள் இறங்காமல் 100% சுகாதாரமாக சுத்தம் செய்கிறோம்.\n\n` +
-      `உங்களுக்கான நேரடி ஆய்வு மற்றும் அப்பாயிண்ட்மென்ட் முன்பதிவு செய்ய கீழ்க்கண்ட விபரங்களை அனுப்பவும்:\n\n` +
-      `1️⃣ *டேங்க் வகை:* (மாடி சின்டெக்ஸ் / தரைத்தள சம்ப் / சிமெண்ட் தொட்டி)\n` +
-      `2️⃣ *கொள்ளளவு:* (சுமார் 1000L / 2000L / 5000L+)\n` +
-      `3️⃣ *தண்ணீர் ஆதாரம்:* (போர்வெல் / சிறுவாணி / கார்ப்பரேஷன்)\n` +
-      `4️⃣ *முகவரி & பகுதி:* (எ.கா. RS புரம், பீளமேடு, சரவணம்பட்டி)\n` +
-      `5️⃣ *விரும்பும் தேதி & நேரம்:* (நாளை / வார இறுதி)\n\n` +
-      `விபரங்களை அனுப்பியதும், எங்கள் டெக்னீஷியன் உடனடியாக உறுதிப்படுத்தி ஸ்லாட் புக் செய்வார். நன்றி! 💧`;
-  }
-
-  return `Hello ${cust}! 👋\n\n` +
-    `Thank you for contacting *${biz}* — Coimbatore's Mechanized Zero-Entry Water Tank Hygiene Service.\n\n` +
-    `I am your virtual assistant. To schedule your sanitization inspection and book an appointment slot, please reply with a few quick details:\n\n` +
-    `1️⃣ *Storage Type:* (Overhead Sintex / Underground RCC Sump / Cement Tank)\n` +
-    `2️⃣ *Capacity:* (approx 1,000L / 2,000L / 5,000L+)\n` +
-    `3️⃣ *Water Source:* (Borewell / Siruvani / Mixed)\n` +
-    `4️⃣ *Location & Address:* (e.g. RS Puram / Saravanampatti / Gandhipuram)\n` +
-    `5️⃣ *Preferred Service Date & Time:* (Morning 8:30 AM / Afternoon / Weekend)\n\n` +
-    `Once you reply with these details, our hygiene supervisor will immediately lock in your appointment slot! 💧`;
-}
-
 function sendLeadAgentIntake(id) {
   const ld = state.leads.find(x => x.id === id);
   if (!ld) return;
   const phone = (ld.phone || '').replace(/\D/g, '');
-  const text = buildAgentIntakeText(ld.name, 'en');
+  const text = buildFriendlyIntakeText(ld.name, 'friendly_en');
   const url = phone.length >= 10
     ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(text)}`
     : `https://wa.me/?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
-}
-
-function sendWhatsAppAgentMessage(mode = 'intake') {
-  const phoneInput = document.getElementById('waAgentPhone');
-  const nameInput = document.getElementById('waAgentName');
-  const rawPhone = phoneInput ? phoneInput.value.replace(/\D/g, '') : '';
-  const custName = nameInput ? nameInput.value.trim() : '';
-
-  const text = buildAgentIntakeText(custName, mode === 'tamil' ? 'tamil' : 'en');
-
-  let url;
-  if (rawPhone.length >= 10) {
-    url = `https://wa.me/91${rawPhone.slice(-10)}?text=${encodeURIComponent(text)}`;
-  } else {
-    url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-  }
-  window.open(url, '_blank');
-  showToast('Opening WhatsApp with Auto-Intake Agent message!');
-}
-
-function copyWhatsAppAgentScript() {
-  const nameInput = document.getElementById('waAgentName');
-  const custName = nameInput ? nameInput.value.trim() : '';
-  const text = buildAgentIntakeText(custName, 'en');
-  fallbackCopyText(text, '✓ Copied Auto-Agent Intake script to clipboard!');
 }
 
 function convertLeadToPosBill(id) {
@@ -1420,16 +2028,29 @@ function convertLeadToPosBill(id) {
 function renderLeads() {
   const todayStr = new Date().toISOString().split('T')[0];
   const activeCount = state.leads.filter(l => l.status !== 'Completed').length;
-  document.getElementById('hdrLeadCountBtn').textContent = `📞 Leads (${activeCount})`;
-  document.getElementById('leadSummaryBadge').textContent = `${activeCount} Upcoming`;
+  const leadBtn = document.getElementById('hdrLeadCountBtn');
+  const summaryBadge = document.getElementById('leadSummaryBadge');
+  if (leadBtn) leadBtn.textContent = `📞 Leads (${activeCount})`;
+  if (summaryBadge) summaryBadge.textContent = `${activeCount} Upcoming`;
 
   const list = document.getElementById('leadsList');
+  if (!list) return;
+
   let items = [...state.leads].sort((a, b) => (a.bookDate || '').localeCompare(b.bookDate || ''));
-  if (state.leadFilter === 'today') items = items.filter(l => l.bookDate === todayStr);
-  else if (state.leadFilter !== 'all') items = items.filter(l => l.status === state.leadFilter);
+
+  // If a calendar date is actively selected, prioritize daily date filter
+  if (calState.activeDate) {
+    items = items.filter(l => l.bookDate === calState.activeDate);
+  } else if (state.leadFilter === 'today') {
+    items = items.filter(l => l.bookDate === todayStr);
+  } else if (state.leadFilter !== 'all') {
+    items = items.filter(l => l.status === state.leadFilter);
+  }
 
   if (!items.length) {
-    list.innerHTML = '<div style="font-size:12px; color:var(--muted);">No customer leads in this filter yet. Log a call above to schedule an appointment date.</div>';
+    list.innerHTML = `<div style="font-size:12.5px; color:var(--muted); padding:14px 4px; text-align:center;">
+      No appointments found for ${calState.activeDate ? 'selected date (' + calState.activeDate + ')' : 'this filter'}. Log a call above or use the friendly intake bot!
+    </div>`;
     return;
   }
 
@@ -1440,19 +2061,23 @@ function renderLeads() {
       <div class="lead-card ${cls}">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
           <div>
-            <strong style="font-size:13px; color:var(--navy);">${ld.name}</strong> • <span style="font-size:12px; font-weight:700; color:var(--primary-dark);">+91 ${ld.phone}</span>
-            <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+            <strong style="font-size:13.5px; color:var(--navy);">${ld.name}</strong> • <span style="font-size:12.5px; font-weight:700; color:var(--primary-dark);">+91 ${ld.phone}</span>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">
               📅 <strong>Booked: ${ld.bookDate} (${ld.timeSlot})</strong> | Call Date: ${ld.enqDate || 'Today'}
             </div>
-            <div style="font-size:11.5px; color:var(--text); margin-top:3px;">
+            <div style="font-size:12px; color:var(--text); margin-top:3px;">
               📍 <strong>${ld.area}</strong>${ld.address ? ' — ' + ld.address : ''} | 💧 ${ld.service}
             </div>
           </div>
-          <span class="badge ${ld.status === 'Completed' ? '' : isToday ? 'amber' : 'green'}">${isToday && ld.status !== 'Completed' ? 'TODAY' : ld.status}</span>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+            <span class="badge ${ld.status === 'Completed' ? '' : isToday ? 'amber' : 'green'}">${isToday && ld.status !== 'Completed' ? 'TODAY' : ld.status}</span>
+            <button class="mini-chip" style="background:#F1F5F9; color:var(--navy); border-color:#CBD5E1; font-weight:700;" onclick="openLeadEditModal('${ld.id}')">✏️ Edit</button>
+          </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
-          <button class="mini-chip" style="background:#25D366; color:#FFFFFF; border-color:#22C55E; font-weight:800;" onclick="sendLeadAgentIntake('${ld.id}')">🤖 Auto-Intake Agent (No Price)</button>
-          <button class="mini-chip" style="background:var(--emerald-bg); color:var(--emerald); border-color:#A7F3D0; font-weight:800;" onclick="sendBookingConfirmWa('${ld.id}')">💬 Confirm Booking</button>
+          <button class="mini-chip" style="background:#25D366; color:#FFFFFF; border-color:#22C55E; font-weight:800;" onclick="sendLeadAgentIntake('${ld.id}')">🤖 Friendly Agent</button>
+          <button class="mini-chip" style="background:#F59E0B; color:#FFFFFF; font-weight:800;" onclick="send1HourReminderWa('${ld.id}')">⏰ 1-Hr Reminder</button>
+          <button class="mini-chip" style="background:var(--emerald-bg); color:var(--emerald); border-color:#A7F3D0; font-weight:800;" onclick="sendBookingConfirmWa('${ld.id}')">💬 Confirm Slot</button>
           <button class="mini-chip" style="background:#E0F2FE; color:var(--primary-dark); border-color:#7DD3FC; font-weight:800;" onclick="convertLeadToPosBill('${ld.id}')">🧾 Open in POS Bill</button>
           ${ld.status !== 'Completed' ? `<button class="mini-chip" onclick="updateLeadStatus('${ld.id}', 'Completed')">✓ Mark Done</button>` : ''}
         </div>
@@ -2274,5 +2899,75 @@ function downloadStandaloneHtml() {
   renderFinance();
 })();
 </script>
+
+  <!-- ==================== LEAD EDIT MODAL ==================== -->
+  <div id="leadEditModal" class="lead-modal-overlay">
+    <div class="lead-modal-dialog">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <strong style="font-size:15px; color:var(--navy);">✏️ Edit Customer Lead & Appointment</strong>
+        <button onclick="closeLeadEditModal()" style="background:none; border:none; font-size:20px; font-weight:800; color:var(--muted); cursor:pointer;">&times;</button>
+      </div>
+      <input type="hidden" id="editLdId">
+      <div class="grid-2">
+        <div class="field">
+          <label>Customer Name *</label>
+          <input type="text" id="editLdName">
+        </div>
+        <div class="field">
+          <label>Phone / WhatsApp (+91) *</label>
+          <input type="tel" id="editLdPhone" maxlength="10">
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Appointment Date *</label>
+          <input type="date" id="editLdBookDate">
+        </div>
+        <div class="field">
+          <label>Time Slot *</label>
+          <select id="editLdTimeSlot">
+            <option>08:30 AM - 10:00 AM</option>
+            <option>10:00 AM - 11:30 AM</option>
+            <option>11:30 AM - 01:00 PM</option>
+            <option>02:00 PM - 03:30 PM</option>
+            <option>03:30 PM - 05:00 PM</option>
+            <option>05:00 PM - 06:30 PM</option>
+            <option>Custom Time / Urgent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select id="editLdStatus">
+            <option value="Appointment Booked">✅ Appointment Booked</option>
+            <option value="Follow-Up Needed">⏳ Follow-Up</option>
+            <option value="Quote Sent">💬 Quote Sent</option>
+            <option value="Completed">🏁 Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Coimbatore Area / Locality</label>
+          <input type="text" id="editLdArea">
+        </div>
+        <div class="field">
+          <label>Street Address / Landmark</label>
+          <input type="text" id="editLdAddress">
+        </div>
+      </div>
+      <div class="field">
+        <label>Tank Details & Service Required</label>
+        <input type="text" id="editLdService">
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
+        <button class="btn btn-outline" style="color:var(--rose); border-color:#FECDD3;" onclick="deleteLeadFromEdit()">🗑️ Delete Lead</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline" onclick="closeLeadEditModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveEditedLead()">💾 Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
