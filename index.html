@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; img-src 'self' data: blob: https://i.ytimg.com https://*.ytimg.com https://*.google.com https://*.googleapis.com; connect-src 'self' https: data: blob:;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0F2942">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -439,6 +441,36 @@
         <button class="btn btn-primary" onclick="copyMarketingScript('wa_ta')">📋 Copy Tamil WhatsApp / Status Post</button>
         <button class="btn btn-navy" onclick="copyMarketingScript('gmb')">📋 Copy Google Maps / Justdial SEO Bio</button>
         <button class="btn btn-amber" onclick="copyMarketingScript('reel')">📋 Copy 15-Sec Reel / YouTube Short Hook</button>
+      </div>
+
+      <!-- Verified Viral Marketing Reel / Short Player (Privacy-Enhanced & Secure) -->
+      <div style="margin-top:14px; padding:12px; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:12.5px; display:flex; align-items:center; gap:6px;">
+            <span>🎬 Official Campaign Reel / Short</span>
+            <span class="badge blue">Verified Video</span>
+          </strong>
+          <span style="font-size:11px; color:var(--muted);">Privacy-Enhanced Mode (No-Cookie)</span>
+        </div>
+        <div style="position:relative; width:100%; max-width:340px; margin:0 auto; padding-top:177.77%; border-radius:12px; overflow:hidden; background:#000; box-shadow:0 4px 12px rgba(0,0,0,0.15);">
+          <iframe 
+            src="https://www.youtube-nocookie.com/embed/OYQidEfCZ-0?rel=0&modestbranding=1&playsinline=1" 
+            title="AquaClean Campaign Viral Reel" 
+            style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+            allowfullscreen
+            loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin">
+          </iframe>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; justify-content:center; flex-wrap:wrap;">
+          <a href="https://youtube.com/shorts/OYQidEfCZ-0" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="text-decoration:none; font-size:11.5px; padding:6px 12px; display:inline-flex; align-items:center; gap:6px;">
+            <span>↗ Watch on YouTube</span>
+          </a>
+          <button class="btn btn-navy" onclick="shareVideoLink()" style="font-size:11.5px; padding:6px 12px; display:inline-flex; align-items:center; gap:6px;">
+            <span>📤 Share Reel Link</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1198,9 +1230,19 @@ function copyMarketingScript(type) {
 ` +
       `📞 முன்பதிவுக்கு அழைக்கவும் / வாட்ஸ்அப்: +91 ${ph}`,
     gmb: `${biz} | Professional 6-Step Zero-Entry Water Tank Cleaning & Mud Filtration Service in Coimbatore (RS Puram, Peelamedu, Saravanampatti, Saibaba Colony, Vadavalli, Singanallur, Ganapathy). Sintex overhead tanks, underground RCC sumps, UV-C sterilization & 20-inch borewell sediment filter installation. Call +91 ${ph}.`,
-    reel: `POV: You haven't cleaned your rooftop water tank in 8 months... Look at the red borewell mud our wet-dry vacuum just pulled out in 15 minutes—without stepping inside barefoot or using bleaching powder! DM or Call +91 ${ph} in Coimbatore for Rs. 599 launch sanitization.`
+    reel: `POV: You haven't cleaned your rooftop water tank in 8 months... Look at the red borewell mud our wet-dry vacuum just pulled out in 15 minutes—without stepping inside barefoot or using bleaching powder!\nWatch our proof demo: https://youtube.com/shorts/OYQidEfCZ-0\nDM or Call +91 ${ph} in Coimbatore for Rs. 599 launch sanitization.`
   };
   navigator.clipboard.writeText(scripts[type]).then(() => showToast('Copied ready-to-post marketing script!'));
+}
+
+function shareVideoLink() {
+  const url = 'https://youtube.com/shorts/OYQidEfCZ-0';
+  const title = (state.settings && state.settings.biz ? state.settings.biz : 'AquaClean CBE') + ' Demo Video';
+  if (navigator.share) {
+    navigator.share({ title: title, text: 'Check out our water tank cleaning demonstration:', url: url }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(url).then(() => showToast('Reel URL copied to clipboard!'));
+  }
 }
 
 // ==================== MULTI-HOUSE SWITCHER & POS ====================
